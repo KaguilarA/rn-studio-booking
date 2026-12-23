@@ -27,21 +27,30 @@ Presiona `w` para web o `a` para un emulador Android ya configurado. Para un dis
 
 ## Recorrido del código
 
-- `src/domain/booking.ts`: intervalos semiabiertos, generación de horarios y validación de reservas.
-- `src/hooks/useNow.ts`: ciclo de vida de AppState y limpieza de suscripciones.
-- `src/screens/MainScreen.tsx`: selección progresiva, confirmación y secciones de agenda.
-- `src/hooks/usePersistentState.ts`: lectura validada y escritura en orden.
+- `src/services/booking/booking.service.ts`: intervalos semiabiertos, generación de horarios y validación de reservas.
+- `src/hooks/booking/use-now.ts`: ciclo de vida de AppState y limpieza de suscripciones.
+- `src/screens/booking/BookingScreen.tsx`: selección progresiva, confirmación y secciones de agenda.
+- `src/hooks/storage/use-persistent-state.ts`: lectura validada y escritura en orden.
 
 La presentación usa componentes nativos: `View`, `Text`, `Pressable`, `TextInput`, `Modal` y listas virtualizadas. `SafeAreaView` y `KeyboardAvoidingView` contemplan bordes del sistema y teclado. Los botones incluyen roles, etiquetas cuando hacen falta y estados accesibles.
 
 ```text
-App.tsx
+App.tsx                              Providers y límite lazy
 src/
-  screens/    Composición y estado de interfaz
-  domain/     Tipos y reglas puras
-  hooks/      Estado persistente y comportamiento de React
-  ui/         Componentes y tema
-tests/        Pruebas del dominio/adaptador con node:test
+  screens/booking/BookingScreen.tsx     Composición de la funcionalidad
+  components/booking/             Presentación de esa funcionalidad
+  components/ui/                    Controles nativos reutilizables
+  components/LazySection.tsx         Suspense y límite de errores
+  hooks/booking/                  Estado, efectos y acciones
+  hooks/storage/                    Hidratación y orden de escrituras
+  services/booking/               Reglas y selectores puros
+  services/storage/                 Adaptador AsyncStorage
+  contracts/booking/              Un contrato por archivo
+  contracts/ui/                     Props de controles compartidos
+  config/                           Tema y configuración estable
+  styles/                           Estilos nativos compartidos
+scripts/                            Controles de arquitectura y documentación
+tests/                              Casos límite del dominio
 ```
 
 ## Guion para mostrarlo en una entrevista
@@ -83,3 +92,18 @@ El workflow de GitHub Actions repite esas comprobaciones y la exportación web e
 Los cambios se bloquean hasta terminar la hidratación. Si los datos locales no se pueden leer o su esquema es inválido, se ofrece restablecer la demo de forma explícita. Las escrituras se serializan para evitar que una operación lenta sobrescriba un estado más reciente; los fallos de almacenamiento se muestran en pantalla.
 
 Las dependencias de Expo reportan tres avisos moderados transitivos de npm audit en la base utilizada. No se aplicó un downgrade automático del SDK.
+
+## Arquitectura del propietario
+
+Esta demo sigue la estructura de frontend de `megaphone-react-native`: pantallas por funcionalidad, componentes reutilizables, hooks, servicios, contratos individuales y configuración. `App.tsx` solo compone providers y un límite `React.lazy`; no contiene lógica de negocio.
+
+Consulta [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Las reglas también están en [AGENTS.md](AGENTS.md), y `npm run architecture:check` evita volver al scaffold monolítico. `npm run docs:check` comprueba la presencia de documentación en declaraciones públicas; no sustituye la revisión semántica del TSDoc.
+
+```bash
+npm run check
+npm run format:check
+npm run export:native
+npm run export:web
+```
+
+La pantalla se evalúa mediante un import dinámico a nivel de módulo. Las funcionalidades con diálogos opcionales cargan esos módulos al abrirlos. La carga diferida no acredita una reducción de tamaño o tiempos en builds nativos de release; esas cifras requieren medición en dispositivo.
